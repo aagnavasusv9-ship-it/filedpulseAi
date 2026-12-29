@@ -9,7 +9,7 @@ connection returns, and admins listen, check and search them from any computer.
 
 ![The FieldPulse login page](docs/login.png)
 
-[Try it with sample data](#try-it-in-two-minutes) · [Set it up](#set-up) · [Put it online](#put-it-online-with-cloudflare-pages) · [Install it as an app](#install-it-as-an-app)
+[Try it with sample data](#try-it-in-two-minutes) · [Set it up](#set-up) · [Put it online](#put-it-online-with-cloudflare) · [Install it as an app](#install-it-as-an-app)
 
 ## In the field
 
@@ -97,13 +97,14 @@ Needs Node.js 22 or newer. Run the commands one at a time in this folder.
 For Google login, turn on the Google provider in Supabase and add the site's address under
 Authentication > URL Configuration.
 
-## Put it online with Cloudflare Pages
+## Put it online with Cloudflare
 
-1. In Cloudflare, open Workers & Pages, choose Create application, then **Continue to Pages** at the bottom.
-   Import this repository with production branch `main`, build command `npm run build` and output
-   directory `dist`.
-2. Under Environment variables, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` before the
-   first build. Without them the build stops, so a working site is never replaced by a broken one.
+1. In Cloudflare, open Workers & Pages, choose Create application and import this repository.
+   Use build command `npm run build` and deploy command `npx wrangler deploy`. `wrangler.jsonc` holds
+   the rest, and its `name` must match the project's name in Cloudflare.
+2. Under Settings > Build > Build variables and secrets, add `VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_PUBLISHABLE_KEY`. The other Variables and Secrets section does not reach the build.
+   Without them the build stops, so a working site is never replaced by a broken one.
    Do not add `GEMINI_API_KEY` there: it belongs in Supabase.
 3. In Supabase, under Authentication > URL Configuration, set the Site URL to the new address and add
    it to the redirect URLs. Google login and password reset need this.
