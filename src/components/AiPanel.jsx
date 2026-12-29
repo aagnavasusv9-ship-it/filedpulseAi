@@ -22,7 +22,7 @@ export default function AiPanel({ filters }) {
   }
 
   return (
-    <div className="card">
+    <div className="narrow stack">
       <p className="muted">Uses verified transcripts of practice interviews only, for the places chosen above. AI can be wrong, so check it against the interviews.</p>
       <button disabled={!!busy} onClick={() => run('summary', 'generate-summary', {})}>
         {busy === 'summary' ? 'Summarising…' : 'Summarise public issues'}
@@ -33,7 +33,7 @@ export default function AiPanel({ filters }) {
         </label>
         <button disabled={!!busy || !question.trim()}>{busy === 'ask' ? 'Thinking…' : 'Ask'}</button>
       </form>
-      {error && <p className="notice error" role="alert">{error}</p>}
+      {error && <p className="note bad" role="alert">{error}</p>}
       {result && (
         <section>
           <h3>{result.title}</h3>

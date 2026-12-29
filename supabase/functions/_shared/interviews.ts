@@ -22,7 +22,7 @@ export async function verifiedTranscripts({ db }: Caller, body: Record<string, u
   return {
     count: data.length,
     text: JSON.stringify(data.map((r, i) => ({
-      interview: i + 1, district: r.district, mandal: r.mandal, village: r.village,
+      interview: i + 1, assembly_constituency: r.district, mandal: r.mandal, village: r.village,
       transcript: r.verified_transcript,
     }))),
   }

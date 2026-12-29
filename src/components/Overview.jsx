@@ -22,32 +22,34 @@ export default function Overview({ interviews, extended, todo, onFilter }) {
   const days = perDay(interviews)
   const peak = Math.max(1, ...days.map((d) => d.count))
   const issues = issueCounts(interviews)
-  const analysed = interviews.filter((i) => i.analysis && i.review_status !== 'rejected').length
+  const analysed = interviews.filter((i) => i.analysis).length
   const villages = Object.values(Object.groupBy(interviews, place))
     .sort((a, b) => b.length - a.length)
 
+  const hours = seconds / 3600
+  const length = hours >= 1 ? `${hours.toFixed(1)} hours` : `${Math.round(seconds / 60)} minutes`
+  const surveyors = new Set(interviews.map((i) => i.surveyor_id)).size
+  const n = (count, word) => `${count.toLocaleString('en-IN')} ${word}${count === 1 ? '' : 's'}`
+  const open = todo.filter((x) => x.count > 0)
+
   return (
     <>
-      <div className="tiles">
-        <div className="tile"><b>{interviews.length}</b>Interviews</div>
-        <div className="tile"><b>{new Set(interviews.map((i) => i.surveyor_id)).size}</b>Surveyors</div>
-        <div className="tile"><b>{villages.length}</b>Villages</div>
-        <div className="tile"><b>{clock(seconds)}</b>Recorded</div>
-      </div>
+      <p className="headline">
+        <b>{n(interviews.length, 'interview')}</b> in {n(villages.length, 'village')}, recorded
+        by {n(surveyors, 'surveyor')}. Total length: {length}.
+      </p>
 
-      {todo.some((x) => x.count > 0) && (
-        <section className="card">
-          <h2>Needs your attention</h2>
-          <div className="row">
-            {todo.filter((x) => x.count > 0).map((x) => (
-              <button className="quiet" key={x.label} onClick={x.onClick}><b>{x.count}</b> {x.label}</button>
-            ))}
-          </div>
+      {open.length > 0 && (
+        <section>
+          <h2>To do</h2>
+          <ul className="todo">
+            {open.map((x) => <li key={x.label}><button onClick={x.onClick}><b className="num">{x.count}</b>{x.label}</button></li>)}
+          </ul>
         </section>
       )}
 
       <div className="columns">
-        <section className="card">
+        <section>
           <h2>What people raised</h2>
           {!extended ? <p className="muted">Issue counts need the database add-on. See the README.</p>
             : issues.length ? <>
@@ -62,7 +64,7 @@ export default function Overview({ interviews, extended, todo, onFilter }) {
             </> : <p className="muted">Nothing yet. Issues appear once a practice interview is transcribed and verified.</p>}
         </section>
 
-        <section className="card">
+        <section>
           <h2>Interviews by village</h2>
           {villages.length ? <Bars rows={villages.slice(0, 10).map((v) => ({
             key: place(v[0]), label: v[0].village, value: v.length, note: v[0].mandal,
@@ -72,7 +74,7 @@ export default function Overview({ interviews, extended, todo, onFilter }) {
         </section>
       </div>
 
-      <section className="card">
+      <section>
         <h2>Interviews per day, last 14 days</h2>
         <div className="days" role="img" aria-label={days.map((d) => `${shortDay(d.day)}: ${d.count}`).join(', ')}>
           {days.map((d, n) => (

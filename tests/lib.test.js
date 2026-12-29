@@ -35,10 +35,10 @@ test('clock and duplicate counts', () => {
   assert.equal(hashCounts([{ audio_hash: 'x' }, { audio_hash: 'x' }, {}]).get('x'), 2)
 })
 
-test('issues count once per interview and skip rejected ones', () => {
+test('issues count once per interview', () => {
   const said = (...topics) => ({ analysis: { summary: '', issues: topics.map((topic) => ({ topic, detail: '', urgent: topic === 'water' })) } })
   assert.deepEqual(issueCounts([
-    row(said('water', 'water', 'roads')), row({ ...said('water'), village: 'W' }), row({ ...said('roads'), review_status: 'rejected' }), row(),
+    row(said('water', 'water', 'roads')), row({ ...said('water'), village: 'W' }), row(),
   ]), [{ topic: 'water', count: 2, urgent: 2, villages: 2 }, { topic: 'roads', count: 1, urgent: 0, villages: 1 }])
 })
 

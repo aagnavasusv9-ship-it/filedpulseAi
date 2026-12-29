@@ -31,7 +31,7 @@ export default function QuestionEditor({ questions, onSaved }) {
   }
 
   return (
-    <form className="card" onSubmit={save}>
+    <form className="narrow stack" onSubmit={save}>
       <p className="muted">Surveyors see these one at a time while recording. The app notes when each is asked, so you can jump to the answer.</p>
       {list.map((q, n) => (
         <fieldset className="questionrow" key={q.key}>
@@ -50,7 +50,7 @@ export default function QuestionEditor({ questions, onSaved }) {
           onClick={() => update([...list, { ...BLANK, key: Math.max(-1, ...list.map((q) => q.key)) + 1 }])}>Add question</button>
         <button disabled={busy}>{busy ? 'Saving…' : 'Save questions'}</button>
       </div>
-      {message && <p className="notice" role="status">{message}</p>}
+      {message && <p className="note" role="status">{message}</p>}
     </form>
   )
 }

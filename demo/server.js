@@ -25,11 +25,11 @@ export async function startDemo() {
     person(3, 'Second Surveyor', 'surveyor'), person(4, 'New Person', 'pending'),
   ]
   const samples = [
-    // surveyor, district, mandal, village, seconds, GPS accuracy, hours ago, fingerprint
-    [0, 'Warangal', 'Parkal', 'Sample Village A', 184, 12, 2, 'a'],
-    [0, 'Warangal', 'Parkal', 'Sample Village B', 42, 65, 5, 'b'],
-    [2, 'Khammam', 'Wyra', 'Sample Village C', 240, 180, 26, 'c'],
-    [2, 'Khammam', 'Wyra', 'Sample Village D', 240, null, 27, 'c'],
+    // surveyor, constituency, mandal, village, seconds, GPS accuracy, hours ago, fingerprint
+    [0, 'Parkal', 'Atmakur', 'Sample Village A', 184, 12, 2, 'a'],
+    [0, 'Parkal', 'Atmakur', 'Sample Village B', 42, 65, 5, 'b'],
+    [2, 'Wyra', 'Konijerla', 'Sample Village C', 240, 180, 26, 'c'],
+    [2, 'Wyra', 'Konijerla', 'Sample Village D', 240, null, 27, 'c'],
   ]
   state.interviews = samples.map(([who, district, mandal, village, duration_seconds, gps_accuracy, hours, audio_hash], n) => {
     const at = new Date(Date.now() - hours * 3600_000).toISOString()
@@ -40,7 +40,7 @@ export async function startDemo() {
       district, mandal, village, duration_seconds, gps_accuracy, audio_hash, audio_path,
       latitude: gps_accuracy ? 17.9 : null, longitude: gps_accuracy ? 79.6 : null,
       created_at: at, recorded_at: at, consent_given: true, ai_consent_given: true, is_test_record: true,
-      ai_processing_approved: false, transcription_status: 'pending', transcript: null, transcript_verified: false, review_status: 'new',
+      ai_processing_approved: false, transcription_status: 'pending', transcript: null, transcript_verified: false,
     }
   })
   const issues = (n, summary, ...list) => Object.assign(state.interviews[n], {
@@ -53,7 +53,6 @@ export async function startDemo() {
   issues(2, 'The well water makes children ill and power fails daily.',
     ['water', 'Well water is making children ill.', true], ['electricity', 'Power fails every day.'])
   state.interviews[0].question_marks = [{ q: 'What is the main problem here?', at: 0 }, { q: 'How long has it been like this?', at: 62 }]
-  Object.assign(state.interviews[1], { review_status: 'rejected', review_note: 'Sample: too short, please ask all the questions.' })
   await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve))
   server.unref()
   return `http://127.0.0.1:${server.address().port}`

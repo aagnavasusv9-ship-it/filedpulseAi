@@ -4,7 +4,7 @@ const CACHE = 'fieldpulse_questions'
 
 /**
  * The question list, or null when this Supabase project does not have the
- * questions, reviews and issues add-on yet (the second migration).
+ * questions and issues add-on yet (the second migration).
  */
 export async function loadQuestions() {
   const { data, error } = await supabase.from('questions').select('*').order('position')

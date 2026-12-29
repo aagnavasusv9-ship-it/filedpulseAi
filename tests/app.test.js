@@ -1,11 +1,13 @@
 // Drives the built app in Edge or Chrome with a fake microphone and location.
 import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { build, preview } from 'vite'
 import { fakeSupabase } from './fake-supabase.js'
 
 const { state, server } = fakeSupabase()
+const csp = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8').match(/Content-Security-Policy = "(.+)"/)[1]
 const shots = process.env.SHOTS
 let browser, site, base
 
@@ -14,7 +16,10 @@ before(async () => {
   process.env.VITE_SUPABASE_URL = `http://127.0.0.1:${server.address().port}`
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test'
   await build({ logLevel: 'error', build: { outDir: 'dist-test' } })
-  site = await preview({ logLevel: 'error', build: { outDir: 'dist-test' }, preview: { port: 0, host: '127.0.0.1' } })
+  site = await preview({ logLevel: 'error', build: { outDir: 'dist-test' }, preview: {
+    port: 0, host: '127.0.0.1',
+    headers: { 'Content-Security-Policy': csp.replaceAll('https://*.supabase.co', process.env.VITE_SUPABASE_URL) },
+  } })
   base = `http://127.0.0.1:${site.httpServer.address().port}`
   const args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']
   browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : 'chrome', args })
@@ -41,6 +46,7 @@ async function login(email, mobile = true, addOn = true) {
   const page = await context.newPage()
   page.errors = []
   page.on('pageerror', (e) => page.errors.push(e.message))
+  page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) page.errors.push(m.text()) })
   await page.goto(base)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill('test')
@@ -48,7 +54,7 @@ async function login(email, mobile = true, addOn = true) {
   return { context, page }
 }
 async function begin(page, village) {
-  await page.getByLabel('District').fill('Warangal')
+  await page.getByLabel('Assembly constituency').fill('Warangal')
   await page.getByLabel('Mandal').fill('Parkal')
   await page.getByLabel('Village').fill(village)
   await page.getByLabel('agreed to be recorded').check()
@@ -95,8 +101,8 @@ describe('app', { concurrency: true }, () => {
     const admin = await login('admin@x.test', false)
     await admin.page.getByRole('button', { name: 'Interviews', exact: true }).click()
     const card = admin.page.locator('article', { hasText: 'Online Village' })
-    await card.getByText('Questions asked').click()
-    await card.locator('.marks button').nth(1).click()
+    await card.getByRole('button', { name: 'Online Village' }).click()
+    await card.locator('.asked button').nth(1).click()
     await admin.page.waitForFunction(() => document.querySelector('audio')?.currentTime > 1)
     await admin.context.close()
 
@@ -107,18 +113,15 @@ describe('app', { concurrency: true }, () => {
     await page.getByRole('button', { name: 'రికార్డింగ్ మొదలుపెట్టండి' }).waitFor()
     await shot(page, 'surveyor-telugu')
 
-    // A rejection reaches the surveyor with its reason.
-    Object.assign(row, { review_status: 'rejected', review_note: 'Too noisy' })
-    await page.reload()
-    await page.getByRole('button', { name: 'పాతవి' }).click()
-    await page.getByText('Too noisy').waitFor()
+    await page.getByRole('button', { name: 'నా ఇంటర్వ్యూలు' }).click()
+    await page.getByRole('heading', { name: 'Online Village' }).waitFor()
     assert.deepEqual(page.errors, [])
     await context.close()
   })
 
   test('opens and records with no signal and an expired login, then uploads', async () => {
     const { context, page } = await login('offline@x.test')
-    await page.getByLabel('District').waitFor()
+    await page.getByLabel('Assembly constituency').waitFor()
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}))
     await context.setOffline(true)
     await page.evaluate(() => {
@@ -128,7 +131,7 @@ describe('app', { concurrency: true }, () => {
     await page.reload()
     await begin(page, 'Offline Village')
     await stop(page)
-    await page.getByText('Saved on this phone').waitFor()
+    await page.getByText('Saved on this phone. It will').waitFor()
     assert.equal(find('Offline Village'), undefined)
     await context.setOffline(false)
     await page.getByText('1 interview(s) uploaded.').waitFor({ timeout: 25_000 })
@@ -143,7 +146,7 @@ describe('app', { concurrency: true }, () => {
     await begin(page, 'Retry Village')
     await stop(page)
     await page.getByText('still waiting to upload').waitFor()
-    await page.getByRole('button', { name: 'History' }).click()
+    await page.getByRole('button', { name: 'My interviews' }).click()
     await shot(page, 'surveyor-history')
     state.failUploadsFor = null
     await page.getByRole('button', { name: 'Upload now' }).click()
@@ -178,6 +181,32 @@ describe('app', { concurrency: true }, () => {
     await context.close()
   })
 
+  test('resets a forgotten password', async () => {
+    const context = await browser.newContext()
+    context.setDefaultTimeout(8_000)
+    const page = await context.newPage()
+    await page.goto(base)
+    await page.getByRole('button', { name: 'Forgot password?' }).click()
+    await page.getByText('Enter your email first.').waitFor()
+    await page.getByLabel('Email').fill('online@x.test')
+    await page.getByRole('button', { name: 'Forgot password?' }).click()
+    await page.getByText('a reset link is on its way').waitFor()
+    await shot(page, 'login')
+
+    // What the link in the email opens.
+    const res = await fetch(`${process.env.VITE_SUPABASE_URL}/auth/v1/token`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'online@x.test' }),
+    })
+    const s = await res.json()
+    await page.goto('about:blank')
+    await page.goto(`${base}/#access_token=${s.access_token}&refresh_token=${s.refresh_token}&expires_in=3600&token_type=bearer&type=recovery`)
+    await page.getByRole('textbox', { name: 'New password' }).fill('a-new-password')
+    await page.getByRole('button', { name: 'Save password' }).click()
+    await page.getByRole('button', { name: 'Start recording' }).waitFor()
+    assert.equal(state.passwordChanged, true)
+    await context.close()
+  })
+
   test('still works on a database without the add-on', async () => {
     const { context, page } = await login('basic@x.test', true, false)
     await begin(page, 'Basic Village')
@@ -191,8 +220,8 @@ describe('app', { concurrency: true }, () => {
     await admin.page.getByText('Issue counts need the database add-on').waitFor()
     assert.equal(await admin.page.getByRole('button', { name: 'Questions' }).count(), 0)
     await admin.page.getByRole('button', { name: 'Interviews', exact: true }).click()
-    await admin.page.getByRole('heading', { name: 'Basic Village' }).waitFor()
-    assert.equal(await admin.page.getByRole('button', { name: 'Accept' }).count(), 0)
+    await admin.page.getByRole('button', { name: 'Basic Village' }).click()
+    await admin.page.getByText('No transcript').or(admin.page.getByRole('button', { name: 'Approve and transcribe' })).waitFor()
     assert.deepEqual([...page.errors, ...admin.page.errors], [])
     await admin.context.close()
   })
@@ -203,35 +232,29 @@ describe('app', { concurrency: true }, () => {
       created_at: '2026-12-01T05:00:00Z', duration_seconds: 75, latitude: 17, longitude: 80, gps_accuracy: 20,
       consent_given: true, ai_consent_given: true, is_test_record: true, audio_hash: 'same',
       ai_processing_approved: false, transcript_verified: false, transcription_status: 'pending',
-      review_status: 'new', question_marks: [{ q: 'What is the main problem here?', at: 0 }],
+      question_marks: [{ q: 'What is the main problem here?', at: 0 }],
     })
     seed('s1', 'Seed One')
     seed('s2', 'Seed Two')
     const { context, page } = await login('admin@x.test', false)
     page.on('dialog', (d) => d.accept())
-    await page.getByText('Needs your attention').waitFor()
+    await page.getByRole('heading', { name: 'To do' }).waitFor()
     await page.getByRole('button', { name: 'Interviews', exact: true }).click()
     const card = page.locator('article', { hasText: 'Seed One' })
     await card.getByText('Same audio as 1 other(s)').waitFor()
+    await card.getByRole('button', { name: 'Seed One' }).click()
     await card.getByRole('button', { name: 'Approve and transcribe' }).click()
-    await card.getByText('Transcript (not verified)').click()
     await card.getByRole('button', { name: 'Check and verify' }).click()
     await card.getByLabel('Transcript').fill('నీళ్ళు లేవు, సరిచేసింది')
     await card.getByRole('button', { name: 'Save as verified' }).click()
-    await card.getByText('Transcript (verified)').waitFor()
+    await card.getByText('Verified', { exact: true }).waitFor()
     assert.equal(find('Seed One').verified_transcript, 'నీళ్ళు లేవు, సరిచేసింది')
     await card.getByText('No drinking water supply.').waitFor()
-    await card.getByRole('button', { name: 'Reject' }).click()
-    await card.getByLabel('Reason').fill('Wrong village')
-    await card.getByRole('button', { name: 'Reject interview' }).click()
-    await card.getByText('Reason given: Wrong village').waitFor()
-    await card.getByRole('button', { name: 'Accept' }).click()
-    await card.getByText('Accepted').waitFor()
     await shot(page, 'admin-interviews')
 
     await page.getByLabel('Search').fill('సరిచేసింది')
     assert.equal(await page.locator('article').count(), 1)
-    await page.getByRole('button', { name: 'Reset' }).click()
+    await page.getByRole('button', { name: 'Clear' }).click()
     await page.getByRole('button', { name: 'Overview' }).click()
     await page.getByRole('button', { name: 'Water', exact: true }).waitFor()
     await shot(page, 'admin-overview')
@@ -241,13 +264,14 @@ describe('app', { concurrency: true }, () => {
     await page.getByRole('button', { name: 'Download CSV' }).click()
     assert.match((await download).suggestedFilename(), /^fieldpulse-.*\.csv$/)
 
+    await page.getByRole('button', { name: 'Filters' }).click()
     await page.getByLabel('Village').selectOption('Seed Two')
     assert.equal(await page.locator('article').count(), 1)
     await page.getByRole('button', { name: 'Surveyors' }).click()
     await page.getByRole('rowheader', { name: 'Surveyor online' }).waitFor()
     await shot(page, 'admin-surveyors')
 
-    await page.getByRole('button', { name: 'AI insights' }).click()
+    await page.getByRole('button', { name: 'Ask AI' }).click()
     await page.getByLabel('Ask a question').fill('What is wrong?')
     await page.getByRole('button', { name: 'Ask', exact: true }).click()
     await page.getByText('Water shortage').waitFor()
@@ -262,7 +286,7 @@ describe('app', { concurrency: true }, () => {
     assert.equal(state.questions.at(-1).text_en, 'Anything else?')
     await shot(page, 'admin-questions')
 
-    await page.getByRole('button', { name: 'People (1 waiting)' }).click()
+    await page.getByRole('button', { name: 'People 1' }).click()
     await page.getByLabel('Role for New Person').selectOption('surveyor')
     await page.getByRole('button', { name: 'People', exact: true }).waitFor()
     assert.equal(state.users.find((u) => u.email === 'new@x.test').role, 'surveyor')

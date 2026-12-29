@@ -3,7 +3,10 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase.js'
 import { t, useLanguage } from './lib/i18n.js'
 import LanguageButton from './components/LanguageButton.jsx'
-import Login from './pages/Login.jsx'
+import Brand from './components/Brand.jsx'
+import InstallButton from './components/InstallButton.jsx'
+import UpdateBar from './components/UpdateBar.jsx'
+import Login, { NewPassword } from './pages/Login.jsx'
 import Surveyor from './pages/Surveyor.jsx'
 import Admin from './pages/Admin.jsx'
 
@@ -20,6 +23,7 @@ export default function App() {
   const [userId, setUserId] = useState(() => cachedSurveyor() ?? undefined)
   const [role, setRole] = useState(null)
   const [recording, setRecording] = useState(false)
+  const [resetting, setResetting] = useState(false)
 
   const checkSession = useCallback(async () => {
     const { data, error } = await supabase.auth.getSession()
@@ -30,6 +34,7 @@ export default function App() {
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setResetting(true)
       if (session) setUserId(session.user.id)
       else if (event === 'SIGNED_OUT') {
         localStorage.removeItem(CACHE)
@@ -68,34 +73,34 @@ export default function App() {
     if (error) alert('Could not log out. Check your connection and try again.')
   }
 
-  if (userId === undefined) return <main className="page narrow"><p>Loading FieldPulse AI…</p></main>
-  if (!userId) return <Login />
+  const updates = <UpdateBar hidden={recording} />
+  if (userId === undefined) return <main className="plain"><Brand /></main>
+  if (resetting) return <NewPassword onDone={() => setResetting(false)} />
+  if (!userId) return <>{updates}<Login /></>
+
+  const account = (
+    <>
+      {role === 'surveyor' && <LanguageButton />}
+      <InstallButton />
+      <button className="link" onClick={logout} disabled={recording}>{role === 'surveyor' ? t('logout') : 'Log out'}</button>
+    </>
+  )
+  if (role === 'admin') return <>{updates}<Admin key={userId} userId={userId} account={account} /></>
+  if (role === 'surveyor') return <>{updates}<Surveyor key={userId} userId={userId} onBusy={setRecording} account={account} /></>
 
   return (
-    <>
-      <header className="topbar">
-        <strong>FieldPulse AI</strong>
-        <div className="row">
-          {role === 'surveyor' && <LanguageButton />}
-          <button className="quiet" onClick={logout} disabled={recording}>{role === 'surveyor' ? t('logout') : 'Log out'}</button>
-        </div>
-      </header>
-      {role === 'admin' && <Admin key={userId} userId={userId} />}
-      {role === 'surveyor' && <Surveyor key={userId} userId={userId} onBusy={setRecording} />}
-      {role === null && <main className="page narrow"><p>Checking your account…</p></main>}
-      {role === 'pending' && (
-        <main className="page narrow">
-          <h1>Waiting for approval</h1>
-          <p>An administrator needs to approve your account before you can record interviews.</p>
-        </main>
-      )}
-      {role === 'error' && (
-        <main className="page narrow">
-          <h1>Could not check your account</h1>
-          <p>Check your connection, then try again.</p>
-          <button onClick={() => location.reload()}>Try again</button>
-        </main>
-      )}
-    </>
+    <main className="plain">
+      <div className="row between"><Brand /><div className="row">{account}</div></div>
+      {role === 'pending' && <>
+        <h1>Waiting for approval</h1>
+        <p>An administrator needs to approve your account before you can record interviews.</p>
+      </>}
+      {role === 'error' && <>
+        <h1>Could not check your account</h1>
+        <p>Check your connection, then try again.</p>
+        <button onClick={() => location.reload()}>Try again</button>
+      </>}
+      {role === null && <p>Checking your account…</p>}
+    </main>
   )
 }

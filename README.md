@@ -42,9 +42,9 @@ Authentication > URL Configuration.
 ## What it does
 
 **Surveyors:** English or Telugu screens, guided questions, sound level with a silence warning, pause,
-remembered places, offline recording, crash recovery, and review results with reasons.
+remembered places, offline recording and crash recovery.
 
-**Admins:** overview of issues and coverage, search, accept or reject, jump to an answer in the audio,
+**Admins:** overview of issues and coverage, search, jump to an answer in the audio,
 duplicate and quality warnings, question editor, transcripts, AI questions, CSV download.
 
 ## Try it without logging in
@@ -52,20 +52,35 @@ duplicate and quality warnings, question editor, transcripts, AI questions, CSV 
 `npm run demo` opens the app at http://localhost:5174 with sample data and buttons to switch between
 the surveyor and admin views. It never connects to Supabase or Gemini, and AI replies are canned.
 
-## Put it online
+## Put it online with Netlify
 
-`netlify.toml` has the build settings. In Netlify, add `VITE_SUPABASE_URL` and
-`VITE_SUPABASE_PUBLISHABLE_KEY` as environment variables. Phones only allow the microphone on
-`https://` addresses (or `localhost`), so test on a phone using the Netlify address.
+1. In Netlify, choose Add new project, then import this repository. `netlify.toml` fills in the build settings.
+2. Under Environment variables, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` before the
+   first build. Without them the build stops, so a working site is never replaced by a broken one.
+   Do not add `GEMINI_API_KEY` there: it belongs in Supabase.
+3. In Supabase, under Authentication > URL Configuration, set the Site URL to the Netlify address and add
+   it to the redirect URLs. Google login and password reset need this.
+
+## Install it as an app
+
+One address works everywhere, and phones only allow the microphone on `https://` addresses.
+
+- **Windows, Mac:** open it in Edge or Chrome and choose **Install app** in FieldPulse
+- **Android:** open it in Chrome and choose **Install app**
+- **iPhone, iPad:** open it in Safari, tap Share, then **Add to Home Screen**
+
+Installed apps offer updates themselves, and never while a recording is running.
 
 ## The database add-on
 
-`supabase/migrations/20261229010000_questions_reviews_issues.sql` adds questions, reviews and issue
+`supabase/migrations/20261229010000_questions_issues.sql` adds questions and issue
 counts. It only adds fields and actions. Without it the app still records, uploads and plays
 interviews, and hides those features. The `analyse-interview` and new `transcribe-audio` functions need it.
 
 ## Good to know
 
+- **`district` holds the assembly constituency.** The database kept its old field name so existing
+  installs keep working. Interviews from before the change still show their district there.
 - **Have a native speaker check the Telugu** in `src/lib/i18n.js` before giving the app to surveyors.
 
 - **AI is limited to practice interviews.** The privacy policy says real respondents' data is not

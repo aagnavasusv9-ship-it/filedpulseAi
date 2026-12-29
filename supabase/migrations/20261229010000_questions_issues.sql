@@ -1,4 +1,4 @@
--- Adds the question list, interview reviews and AI issue detection.
+-- Adds the question list and AI issue detection.
 -- Only adds things: existing interviews and rules are left as they are.
 
 create or replace function public.has_role(p_role text)
@@ -31,11 +31,6 @@ alter table public.interviews
   add column if not exists question_marks jsonb not null default '[]'
     check (jsonb_typeof(question_marks) = 'array' and jsonb_array_length(question_marks) <= 100
            and length(question_marks::text) <= 50000),
-  add column if not exists review_status text not null default 'new'
-    check (review_status in ('new', 'accepted', 'rejected')),
-  add column if not exists review_note text check (length(review_note) <= 500),
-  add column if not exists reviewed_at timestamptz,
-  add column if not exists reviewed_by uuid references auth.users (id) on delete set null,
   -- { "summary": text, "issues": [{ "topic", "detail", "urgent" }] }
   add column if not exists analysis jsonb;
 
@@ -70,27 +65,6 @@ begin
   return true;
 end $$;
 
-create or replace function public.review_interview(p_interview_id uuid, p_status text, p_note text)
-returns boolean language plpgsql security definer set search_path = '' as $$
-begin
-  if not public.has_role('admin') then
-    raise exception 'Administrator access required' using errcode = '42501';
-  end if;
-  if p_status = 'rejected' and coalesce(trim(p_note), '') = '' then
-    raise exception 'Give a reason, so the surveyor knows what to fix';
-  end if;
-  update public.interviews
-     set review_status = p_status,
-         review_note = nullif(trim(p_note), ''),
-         reviewed_at = now(),
-         reviewed_by = (select auth.uid())
-   where id = p_interview_id;
-  if not found then
-    raise exception 'Interview not found';
-  end if;
-  return true;
-end $$;
-
 -- Replaces the whole list in one step. Past interviews keep their own copy.
 create or replace function public.save_questions(p_questions jsonb)
 returns boolean language plpgsql security definer set search_path = '' as $$
@@ -106,7 +80,7 @@ begin
 end $$;
 
 revoke execute on function public.has_role(text), public.set_user_role(uuid, text),
-  public.review_interview(uuid, text, text), public.save_questions(jsonb),
+  public.save_questions(jsonb),
   public.clear_old_analysis() from public, anon;
 grant execute on function public.has_role(text), public.set_user_role(uuid, text),
-  public.review_interview(uuid, text, text), public.save_questions(jsonb) to authenticated;
+  public.save_questions(jsonb) to authenticated;

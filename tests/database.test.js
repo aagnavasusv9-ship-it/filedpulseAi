@@ -7,7 +7,7 @@ import { PGlite } from '@electric-sql/pglite'
 const [ANA, BEN, ADMIN, NEW] = ['a', 'b', 'c', 'd'].map((c) => c.repeat(8) + '-0000-4000-8000-000000000000')
 const read = (name) => readFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), 'utf8')
 const sql = read('20261229000000_fieldpulse')
-const more = read('20261229010000_questions_reviews_issues')
+const more = read('20261229010000_questions_issues')
 let db
 
 // The parts of Supabase the migration relies on.
@@ -136,16 +136,8 @@ test('admins edit the questions, approved people read them', async () => {
   await assert.rejects(as(ANA, 'delete from questions'), /permission denied/)
 })
 
-test('reviews need an admin, and a reason when rejecting', async () => {
-  const id = await add(ANA, { question_marks: JSON.stringify([{ q: 'Water?', at: 3 }]) })
-  const review = (uid, status, note) => as(uid, 'select review_interview($1, $2, $3) ok', [id, status, note])
-  await assert.rejects(review(ANA, 'accepted', null), /Administrator/)
-  await assert.rejects(review(ADMIN, 'rejected', ' '), /reason/)
-  await assert.rejects(review(ADMIN, 'maybe', null), /check constraint/)
-  await review(ADMIN, 'rejected', 'Too noisy')
-  const [row] = await as(ANA, 'select review_status s, review_note n from interviews where id = $1', [id])
-  assert.deepEqual(row, { s: 'rejected', n: 'Too noisy' })
-  await assert.rejects(add(ANA, { review_status: 'accepted' }), /permission denied/)
+test('question times must be a list', async () => {
+  await add(ANA, { question_marks: JSON.stringify([{ q: 'Water?', at: 3 }]) })
   await assert.rejects(add(ANA, { question_marks: '{}' }), /check constraint/)
 })
 

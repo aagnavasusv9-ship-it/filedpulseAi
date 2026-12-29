@@ -54,6 +54,7 @@ export function fakeSupabase() {
       return u ? send(200, session(u)) : send(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' })
     }
     if (path === '/auth/v1/logout') return send(204)
+    if (path === '/auth/v1/recover') return send(200, {})
 
     const sub = JSON.parse(Buffer.from((req.headers.authorization ?? '').split('.')[1] ?? 'e30', 'base64url')).sub
     const me = state.users.find((u) => u.user_id === sub)
@@ -65,6 +66,10 @@ export function fakeSupabase() {
       return res.end(file)
     }
     if (!me) return send(401, { message: 'no login' })
+    if (path === '/auth/v1/user') {
+      if (req.method === 'PUT') state.passwordChanged = Boolean(body.password)
+      return send(200, session(me).user)
+    }
     const visible = (rows, key) => (me.role === 'admin' ? rows : rows.filter((r) => r[key] === sub))
 
     if (path === '/rest/v1/user_roles') {
@@ -75,12 +80,16 @@ export function fakeSupabase() {
     if (path === '/rest/v1/questions') {
       return state.questions ? send(200, state.questions) : send(404, { code: 'PGRST205', message: 'no such table' })
     }
-    if (path === '/rest/v1/interviews' && req.method === 'GET') return send(200, visible(state.interviews, 'surveyor_id'))
+    if (path === '/rest/v1/interviews' && req.method === 'GET') {
+      const rows = visible(state.interviews, 'surveyor_id')
+      const id = url.searchParams.get('id')
+      return send(200, id ? rows.find((i) => `eq.${i.id}` === id) : rows)
+    }
     if (path === '/rest/v1/interviews') {
       if (!state.interviews.some((i) => i.id === body.id)) {
         state.interviews.unshift({
           created_at: new Date().toISOString(), transcription_status: 'pending', transcript: null,
-          ai_processing_approved: false, transcript_verified: false, audio_hash: null, ...(state.questions ? { review_status: 'new' } : {}), ...body,
+          ai_processing_approved: false, transcript_verified: false, audio_hash: null, ...body,
         })
       }
       return send(201)
@@ -97,8 +106,6 @@ export function fakeSupabase() {
       case '/rest/v1/rpc/approve_ai_interview': row.ai_processing_approved = true; return send(200, true)
       case '/rest/v1/rpc/verify_interview_transcript':
         Object.assign(row, { transcript_verified: true, verified_transcript: body.p_verified_transcript, analysis: null }); return send(200, true)
-      case '/rest/v1/rpc/review_interview':
-        Object.assign(row, { review_status: body.p_status, review_note: body.p_note }); return send(200, true)
       case '/rest/v1/rpc/save_questions':
         state.questions = body.p_questions.map((q, n) => ({ position: n + 1, ...q })); return send(200, true)
       case '/functions/v1/analyse-interview':

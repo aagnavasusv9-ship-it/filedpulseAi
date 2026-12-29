@@ -18,18 +18,18 @@ export default function Demo() {
     return () => { live = false }
   }, [view])
 
+  const account = (
+    <>
+      {view === 'surveyor1' && <LanguageButton />}
+      <button className="link" disabled={busy} onClick={() => setView(view === 'admin2' ? 'surveyor1' : 'admin2')}>
+        {view === 'admin2' ? 'Switch to surveyor' : 'Switch to admin'}
+      </button>
+    </>
+  )
   return (
     <>
-      <header className="topbar">
-        <strong>FieldPulse AI demo</strong>
-        <div className="row">
-          {view === 'surveyor1' && <LanguageButton />}
-          <button className="quiet" aria-pressed={view === 'surveyor1'} disabled={busy} onClick={() => setView('surveyor1')}>Surveyor</button>
-          <button className="quiet" aria-pressed={view === 'admin2'} disabled={busy} onClick={() => setView('admin2')}>Admin</button>
-        </div>
-      </header>
-      <main className="page"><p className="notice">Sample data, no login. Nothing goes to Supabase or Gemini, and changes are lost when the demo stops.</p></main>
-      {userId && (view === 'admin2' ? <Admin userId={userId} /> : <Surveyor userId={userId} onBusy={setBusy} />)}
+      <p className="demobar">Demo with sample data. Nothing reaches Supabase or Gemini.</p>
+      {userId && (view === 'admin2' ? <Admin userId={userId} account={account} /> : <Surveyor userId={userId} onBusy={setBusy} account={account} />)}
     </>
   )
 }

@@ -68,11 +68,10 @@ export const TOPICS = {
 }
 export const topicsOf = (i) => [...new Set((i.analysis?.issues ?? []).map((x) => x.topic))]
 
-/** Interviews and villages per topic, most common first. Rejected interviews do not count. */
+/** Interviews and villages per topic, most common first. */
 export function issueCounts(interviews) {
   const found = new Map()
   for (const i of interviews) {
-    if (i.review_status === 'rejected') continue
     for (const topic of topicsOf(i)) {
       const entry = found.get(topic) ?? { topic, count: 0, urgent: 0, villages: new Set() }
       entry.count++

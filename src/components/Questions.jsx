@@ -15,13 +15,13 @@ export default function Questions({ questions, onAsk }) {
   }
 
   return (
-    <div className="card question">
-      <p className="muted small">{t('question', { n: at + 1, total: questions.length })}</p>
+    <section className="question">
+      <p className="small">{t('question', { n: at + 1, total: questions.length })}</p>
       <p className="ask" aria-live="polite">{(lang === 'te' && q.text_te) || q.text_en}</p>
       <div className="row">
         <button type="button" className="quiet" disabled={at === 0} onClick={() => setAt(at - 1)}>{t('back')}</button>
         <button type="button" className="grow" disabled={at >= questions.length - 1} onClick={next}>{t('nextQuestion')}</button>
       </div>
-    </div>
+    </section>
   )
 }

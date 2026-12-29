@@ -23,6 +23,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
+    "@fontsource-variable/anek-telugu": "^6.0.0",
     "@vitejs/plugin-react": "^6.4.0",
     "deno": "^2.9.10",
     "playwright-core": "^1.66.1",

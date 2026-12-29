@@ -24,6 +24,13 @@ export async function callRpc(name, args) {
   if (data !== true) throw new Error('The change was not saved')
 }
 
+/** Reads one interview again after a change, instead of the whole list. */
+export async function fetchInterview(id) {
+  const { data, error } = await supabase.from('interviews').select('*').eq('id', id).single()
+  if (error) throw error
+  return data
+}
+
 /** Reads every row. Supabase returns at most 1,000 per request. */
 export async function fetchAllInterviews(surveyorId) {
   const PAGE = 1000
