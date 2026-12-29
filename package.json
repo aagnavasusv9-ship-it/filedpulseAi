@@ -1,0 +1,33 @@
+{
+  "name": "fieldpulse-ai",
+  "private": true,
+  "version": "0.3.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "demo": "vite --mode demo --port 5174 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "npm run test:unit && npm run test:functions && npm run test:app",
+    "test:unit": "node --test tests/lib.test.js tests/database.test.js",
+    "test:functions": "deno check --config supabase/functions/deno.json supabase/functions/*/index.ts && deno test --config supabase/functions/deno.json --allow-env tests/functions.test.ts",
+    "test:app": "node --test tests/app.test.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@vitejs/plugin-react": "^6.4.0",
+    "deno": "^2.9.10",
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "workbox-window": "^7.4.1"
+  }
+}
