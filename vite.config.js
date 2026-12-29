@@ -4,8 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig(async ({ command, mode }) => {
   // Stops the host from replacing a working site with one that cannot connect.
-  if ((process.env.CF_PAGES || process.env.NETLIFY) && !(process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_PUBLISHABLE_KEY)) {
-    throw new Error('Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to the host\'s environment variables')
+  if ((process.env.WORKERS_CI || process.env.NETLIFY) && !(process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_PUBLISHABLE_KEY)) {
+    throw new Error('Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to the host\'s build variables')
   }
   if (mode === 'demo') {
     if (command !== 'serve') throw new Error('The demo is for this PC only and cannot be built for the web')
