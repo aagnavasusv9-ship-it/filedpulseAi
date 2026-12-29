@@ -6,6 +6,5 @@ dist-test
 !.env.example
 supabase/.temp
 supabase/.branches
-.netlify
 *.log
 .wrangler
