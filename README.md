@@ -109,8 +109,6 @@ Authentication > URL Configuration.
 3. In Supabase, under Authentication > URL Configuration, set the Site URL to the new address and add
    it to the redirect URLs. Google login and password reset need this.
 
-Netlify works too: `netlify.toml` holds its build settings. Both hosts read the security rules in `public/_headers`.
-
 ## Install it as an app
 
 One address works everywhere, and phones only allow the microphone on `https://` addresses.

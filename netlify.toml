@@ -1,9 +1,0 @@
-[build]
-  command = "npm run build"
-  publish = "dist"
-
-[build.environment]
-  NODE_VERSION = "22"
-  # None of these are secret: the first two are part of the website, and GEMINI_MODEL is a public
-  # model name that also appears in this repo. Never add GEMINI_API_KEY here.
-  SECRETS_SCAN_OMIT_KEYS = "VITE_SUPABASE_URL,VITE_SUPABASE_PUBLISHABLE_KEY,GEMINI_MODEL"
