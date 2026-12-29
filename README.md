@@ -1,11 +1,69 @@
+<img src="public/favicon.svg" width="72" alt="">
+
 # FieldPulse AI
 
-Surveyors record interviews on their phone, with or without signal. Recordings
-upload to Supabase, where admins listen, check quality, transcribe and ask questions.
+**Record what people say in the villages, even where there is no signal.**
 
-- **Web app** (`src/`): React and Vite, installable on a phone, hosted on Netlify
-- **Database, logins, audio** (`supabase/migrations/`): Supabase
-- **AI and duplicate checks** (`supabase/functions/`): Supabase Edge Functions and Google Gemini
+Surveyors record interviews on their phone in English or Telugu. The recordings upload when the
+connection returns, and admins listen, check and search them from any computer.
+
+![The FieldPulse login page](docs/login.png)
+
+[Try it with sample data](#try-it-in-two-minutes) · [Set it up](#set-up) · [Put it online](#put-it-online-with-netlify) · [Install it as an app](#install-it-as-an-app)
+
+## In the field
+
+| Say where you are | Ask and record | Or do it in Telugu |
+| --- | --- | --- |
+| <img src="docs/new-interview.png" width="260" alt="Form for constituency, mandal, village and consent"> | <img src="docs/recording.png" width="260" alt="Recording screen with the current question, timer and voice wave"> | <img src="docs/telugu.png" width="260" alt="The same form in Telugu"> |
+
+- **Works without signal.** Recordings are kept on the phone and upload by themselves later.
+- **Survives a crash.** If the phone dies mid-interview, all but the last few seconds comes back.
+- **Notices silence.** A live wave shows the voice, with a warning if the microphone hears nothing.
+- **Asks for consent first.** Recording cannot start without it, and AI needs separate consent.
+
+## At the office
+
+![Admin overview with sample data](docs/admin.png)
+
+- **See what people raised,** and where, then open the interviews behind each number.
+- **Jump to an answer.** Every question asked is marked in the recording.
+- **Spot problems.** Short recordings, weak GPS and repeated audio are labelled, never hidden or removed.
+- **Transcribe and ask questions** with Google Gemini, on practice interviews only for now.
+- **Take the data with you** as a CSV file.
+
+The screenshots use made-up sample data.
+
+## Try it in two minutes
+
+Needs Node.js 22 or newer. No account or keys required.
+
+```
+npm install
+npm run demo
+```
+
+Open http://localhost:5174 and switch between the surveyor and admin views. The demo never connects to
+Supabase or Gemini, and its AI replies are canned. The real app always asks people to log in.
+
+## How it works
+
+```mermaid
+flowchart LR
+  phone["Surveyor's phone<br>keeps recordings offline"] -->|uploads when online| supabase[("Supabase<br>logins, interviews, audio")]
+  supabase --> admin["Admin's browser"]
+  supabase <-->|practice interviews only| gemini["Google Gemini<br>transcripts and answers"]
+```
+
+| Folder | What is in it |
+| --- | --- |
+| `src/` | The app: React and Vite, hosted on Netlify |
+| `supabase/migrations/` | Database tables and access rules |
+| `supabase/functions/` | AI and duplicate checks, which keep the Gemini key off people's devices |
+| `demo/` | Sample data for the demo |
+| `tests/` | Tests for the app, database and functions |
+
+Surveyors can only read their own interviews. New accounts can do nothing until an admin approves them.
 
 ## Set up
 
@@ -39,19 +97,6 @@ Needs Node.js 22 or newer. Run the commands one at a time in this folder.
 For Google login, turn on the Google provider in Supabase and add the site's address under
 Authentication > URL Configuration.
 
-## What it does
-
-**Surveyors:** English or Telugu screens, guided questions, sound level with a silence warning, pause,
-remembered places, offline recording and crash recovery.
-
-**Admins:** overview of issues and coverage, search, jump to an answer in the audio,
-duplicate and quality warnings, question editor, transcripts, AI questions, CSV download.
-
-## Try it without logging in
-
-`npm run demo` opens the app at http://localhost:5174 with sample data and buttons to switch between
-the surveyor and admin views. It never connects to Supabase or Gemini, and AI replies are canned.
-
 ## Put it online with Netlify
 
 1. In Netlify, choose Add new project, then import this repository. `netlify.toml` fills in the build settings.
@@ -82,12 +127,11 @@ interviews, and hides those features. The `analyse-interview` and new `transcrib
 - **`district` holds the assembly constituency.** The database kept its old field name so existing
   installs keep working. Interviews from before the change still show their district there.
 - **Have a native speaker check the Telugu** in `src/lib/i18n.js` before giving the app to surveyors.
-
 - **AI is limited to practice interviews.** The privacy policy says real respondents' data is not
   sent to AI during testing. The database and the functions both enforce this through
   `is_test_record`. Change the policy before changing that.
 - **Recordings leave the phone after upload.** Until then they stay in the browser's storage, so
-  surveyors must not clear browser data while "To upload" is above zero.
+  surveyors must not clear browser data while any interview is waiting to upload.
 - **Keep the app open while recording.** It keeps the screen on, because phones may cut the
   microphone when locked. If the app dies, all but the last few seconds is recovered on next open.
 - **Transcription handles about an hour** per interview.
