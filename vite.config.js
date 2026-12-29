@@ -3,9 +3,9 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig(async ({ command, mode }) => {
-  // Stops Netlify from replacing a working site with one that cannot connect.
-  if (process.env.NETLIFY && !(process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_PUBLISHABLE_KEY)) {
-    throw new Error('Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in Netlify > Environment variables')
+  // Stops the host from replacing a working site with one that cannot connect.
+  if ((process.env.CF_PAGES || process.env.NETLIFY) && !(process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_PUBLISHABLE_KEY)) {
+    throw new Error('Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to the host\'s environment variables')
   }
   if (mode === 'demo') {
     if (command !== 'serve') throw new Error('The demo is for this PC only and cannot be built for the web')
@@ -18,7 +18,7 @@ export default defineConfig(async ({ command, mode }) => {
 })
 
 const config = {
-  // Small files stay separate: the security rules in netlify.toml block fonts built into the CSS.
+  // Small files stay separate: the security rules in public/_headers block fonts built into the CSS.
   build: { assetsInlineLimit: 0 },
   plugins: [
     react(),
