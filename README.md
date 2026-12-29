@@ -9,7 +9,7 @@ connection returns, and admins listen, check and search them from any computer.
 
 ![The FieldPulse login page](docs/login.png)
 
-[Try it with sample data](#try-it-in-two-minutes) · [Set it up](#set-up) · [Put it online](#put-it-online-with-netlify) · [Install it as an app](#install-it-as-an-app)
+[Try it with sample data](#try-it-in-two-minutes) · [Set it up](#set-up) · [Put it online](#put-it-online-with-cloudflare-pages) · [Install it as an app](#install-it-as-an-app)
 
 ## In the field
 
@@ -57,7 +57,7 @@ flowchart LR
 
 | Folder | What is in it |
 | --- | --- |
-| `src/` | The app: React and Vite, hosted on Netlify |
+| `src/` | The app: React and Vite |
 | `supabase/migrations/` | Database tables and access rules |
 | `supabase/functions/` | AI and duplicate checks, which keep the Gemini key off people's devices |
 | `demo/` | Sample data for the demo |
@@ -97,14 +97,18 @@ Needs Node.js 22 or newer. Run the commands one at a time in this folder.
 For Google login, turn on the Google provider in Supabase and add the site's address under
 Authentication > URL Configuration.
 
-## Put it online with Netlify
+## Put it online with Cloudflare Pages
 
-1. In Netlify, choose Add new project, then import this repository. `netlify.toml` fills in the build settings.
+1. In Cloudflare, open Workers & Pages, choose Create application, then **Continue to Pages** at the bottom.
+   Import this repository with production branch `main`, build command `npm run build` and output
+   directory `dist`.
 2. Under Environment variables, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` before the
    first build. Without them the build stops, so a working site is never replaced by a broken one.
    Do not add `GEMINI_API_KEY` there: it belongs in Supabase.
-3. In Supabase, under Authentication > URL Configuration, set the Site URL to the Netlify address and add
+3. In Supabase, under Authentication > URL Configuration, set the Site URL to the new address and add
    it to the redirect URLs. Google login and password reset need this.
+
+Netlify works too: `netlify.toml` holds its build settings. Both hosts read the security rules in `public/_headers`.
 
 ## Install it as an app
 

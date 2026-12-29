@@ -7,7 +7,7 @@ import { build, preview } from 'vite'
 import { fakeSupabase } from './fake-supabase.js'
 
 const { state, server } = fakeSupabase()
-const csp = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8').match(/Content-Security-Policy = "(.+)"/)[1]
+const csp = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8').match(/Content-Security-Policy: (.+)/)[1]
 const shots = process.env.SHOTS
 let browser, site, base
 
