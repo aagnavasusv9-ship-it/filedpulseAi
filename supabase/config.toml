@@ -1,0 +1,18 @@
+project_id = "fieldpulse-ai"
+
+# The functions check the caller's login themselves (see _shared/http.ts),
+# which works with both old and new Supabase API keys.
+[functions.check-duplicate-audio]
+verify_jwt = false
+
+[functions.transcribe-audio]
+verify_jwt = false
+
+[functions.generate-summary]
+verify_jwt = false
+
+[functions.ask-fieldpulse]
+verify_jwt = false
+
+[functions.analyse-interview]
+verify_jwt = false
